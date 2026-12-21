@@ -6,11 +6,6 @@
 .DS_Store
 .atom/
 .build/
-
-# Signing secrets — never commit
-key.properties
-*.jks
-*.keystore
 .buildlog/
 .history
 .svn/
@@ -36,11 +31,6 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
-
-# Signing secrets — never commit
-key.properties
-*.jks
-*.keystore
 /coverage/
 
 # Symbolication related
