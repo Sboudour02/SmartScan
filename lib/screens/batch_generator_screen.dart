@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../utils/localization.dart';
+import '../services/ads_service.dart';
 
 class BatchGeneratorScreen extends StatefulWidget {
   const BatchGeneratorScreen({super.key});
@@ -203,6 +204,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
           [XFile(zipPath)],
           text: 'Batch QR Codes ($total items) — SmartScan',
         );
+        await AdsService.onTaskCompleted();
       }
     } catch (e) {
       setState(() {

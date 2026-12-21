@@ -6,11 +6,12 @@ plugins {
 }
 
 android {
-    namespace = "com.smartscan.smartscan_app"
-    compileSdk = 35
+    namespace = "com.scanview.pro"
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -20,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.smartscan.smartscan_app"
+        applicationId = "com.scanview.pro"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -36,4 +37,8 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
