@@ -35,6 +35,14 @@ class HistoryItem {
 
 class HistoryManager {
   static const String _key = 'smartscan_history';
+
+  /// Scanned Wi-Fi payloads contain the network password in plain text.
+  /// History is stored unencrypted in SharedPreferences, so sensitive
+  /// payloads are never persisted (audit 2026-12-21). The scan result
+  /// itself is still shown and the password can be copied from it.
+  static bool _isSensitiveContent(String content) {
+    return content.trim().toUpperCase().startsWith('WIFI:');
+  }
   static SharedPreferences? _prefs;
 
   static Future<SharedPreferences> get _instance async {
@@ -48,10 +56,15 @@ class HistoryManager {
     if (data == null) return [];
     
     final List<dynamic> decoded = jsonDecode(data);
-    return decoded.map((e) => HistoryItem.fromJson(e)).toList();
+    // Also drop sensitive entries saved by older versions.
+    return decoded
+        .map((e) => HistoryItem.fromJson(e))
+        .where((item) => !_isSensitiveContent(item.content))
+        .toList();
   }
 
   static Future<void> addHistory(HistoryItem item) async {
+    if (_isSensitiveContent(item.content)) return;
     List<HistoryItem> history = await getHistory();
     
     // Add to top

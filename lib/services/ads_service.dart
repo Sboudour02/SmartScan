@@ -61,6 +61,35 @@ class AdsService {
     );
   }
 
+  /// True when UMP requires a privacy-options entry point for this user
+  /// (EEA/UK/CH). Settings shows its tile only then.
+  static Future<bool> privacyOptionsRequired() async {
+    try {
+      return await ConsentInformation.instance
+              .getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
+    } catch (e) {
+      debugPrint('UMP privacy options status error: $e');
+      return false;
+    }
+  }
+
+  /// Reopens the UMP privacy options form so the user can change their
+  /// consent choice at any time.
+  static Future<void> showPrivacyOptions() async {
+    await ConsentForm.showPrivacyOptionsForm((formError) {
+      if (formError != null) {
+        debugPrint('UMP privacy options form error: ${formError.message}');
+      }
+    });
+    _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    if (_canRequestAds && !adsReady.value) {
+      await MobileAds.instance.initialize();
+      adsReady.value = true;
+      _loadInterstitial();
+    }
+  }
+
   static void _loadInterstitial() {
     if (!_canRequestAds || _interstitial != null) return;
     InterstitialAd.load(

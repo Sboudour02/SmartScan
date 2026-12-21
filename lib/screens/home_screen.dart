@@ -21,13 +21,22 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   int _historyRefreshKey = 0;
+  bool _privacyOptionsRequired = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _runSecurityChecks();
+      _refreshPrivacyOptions();
     });
+  }
+
+  Future<void> _refreshPrivacyOptions() async {
+    final required = await AdsService.privacyOptionsRequired();
+    if (mounted && required != _privacyOptionsRequired) {
+      setState(() => _privacyOptionsRequired = required);
+    }
   }
 
   Future<void> _runSecurityChecks() async {
@@ -75,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() {
             _currentIndex = idx;
             if (idx == 3) _historyRefreshKey++;
+          if (idx == 4) _refreshPrivacyOptions();
           });
         },
         destinations: [
@@ -177,6 +187,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const BatchGeneratorScreen()));
           },
         ),
+        if (_privacyOptionsRequired) ...[
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(loc('privacy_options')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => AdsService.showPrivacyOptions(),
+          ),
+        ],
       ],
     );
   }

@@ -2,7 +2,7 @@ name: smartscan_app
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.2.0+2
+version: 1.2.1+3
 
 environment:
   sdk: ^3.7.0
@@ -31,9 +31,6 @@ dependencies:
   qr: ^3.0.2
   url_launcher: ^6.3.2
   async_zip: ^0.1.0
-  http: ^1.2.0
-  package_info_plus: ^8.0.0
-  ota_update: ^7.1.0
   google_mobile_ads: ^9.3.0
   in_app_review: ^2.0.12
 

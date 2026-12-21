@@ -19,7 +19,7 @@ class QrGeneratorScreen extends StatefulWidget {
 class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
   final GlobalKey _globalKey = GlobalKey();
 
-  String _qrData = 'SmartScan App';
+  String _qrData = 'ScanView Pro';
   Color _qrColor = Colors.black;
   bool _isRoundEye = false;
   String? _logoPath;
@@ -35,7 +35,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   final List<String> _formats = ['PNG', 'JPEG', 'PDF', 'SVG'];
 
-  final TextEditingController _dataController = TextEditingController(text: 'https://smartscan.example.com');
+  final TextEditingController _dataController = TextEditingController(text: 'https://example.com');
   final TextEditingController _wifiSsidController = TextEditingController();
   final TextEditingController _wifiPassController = TextEditingController();
   final TextEditingController _contactNameController = TextEditingController();
