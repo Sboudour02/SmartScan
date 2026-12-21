@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.smartscan.smartscan_app"
+    namespace = "com.scanview.pro"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.smartscan.smartscan_app"
+        applicationId = "com.scanview.pro"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
