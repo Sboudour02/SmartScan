@@ -10,6 +10,7 @@ import 'package:file_saver/file_saver.dart';
 import 'dart:convert';
 import 'package:qr/qr.dart';
 import '../utils/localization.dart';
+import '../services/ads_service.dart';
 
 class ExportHelper {
   /// Cleans up old temporary export files to prevent storage bloat
@@ -141,6 +142,7 @@ class ExportHelper {
           );
         }
       }
+      await AdsService.onTaskCompleted();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -202,6 +204,7 @@ class ExportHelper {
           );
         }
       }
+      await AdsService.onTaskCompleted();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -235,6 +238,7 @@ class ExportHelper {
           ),
         );
       }
+      await AdsService.onTaskCompleted();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));

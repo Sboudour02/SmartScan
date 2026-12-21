@@ -9,6 +9,7 @@ import 'barcode_generator_screen.dart';
 import 'scanner_screen.dart';
 import 'history_screen.dart';
 import 'batch_generator_screen.dart';
+import '../services/ads_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -61,7 +62,13 @@ class _HomeScreenState extends State<HomeScreen> {
           children: tabs,
         ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Banner on generator/history/settings tabs only — never over
+          // the scanner camera (tab 2).
+          if (_currentIndex != 2) const AdsBanner(),
+          NavigationBar(
         selectedIndex: _currentIndex,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (idx) {
@@ -90,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: const Icon(Icons.settings),
             label: loc('settings'),
+          ),
+        ],
           ),
         ],
       ),

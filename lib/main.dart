@@ -5,8 +5,11 @@ import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'utils/app_theme.dart';
 import 'package:provider/provider.dart';
+import 'services/ads_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  AdsService.initialize();
   runApp(
     MultiProvider(
       providers: [
