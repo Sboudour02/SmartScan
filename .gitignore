@@ -50,3 +50,8 @@ SmartScan_v2.zip
 dist_fixed/
 fix_regex.py
 build/
+
+# Signing secrets — never commit
+key.properties
+*.jks
+*.keystore

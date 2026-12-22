@@ -108,8 +108,20 @@ class _ScannerScreenState extends State<ScannerScreen> with SingleTickerProvider
     }
   }
 
+  /// Only these schemes may be opened from a scanned code. Anything else
+  /// (sms:, geo:, payment/deep-link schemes, ...) is blocked so a hostile
+  /// QR cannot trigger actions the user did not agree to.
+  static const Set<String> _allowedSchemes = {'https', 'http', 'tel', 'mailto'};
+
+  bool get _canOpenScanned {
+    if (_barcodeValue == null) return false;
+    final uri = Uri.tryParse(_barcodeValue!.trim());
+    return uri != null && _allowedSchemes.contains(uri.scheme.toLowerCase());
+  }
+
   Future<void> _openUrl() async {
     if (_barcodeValue == null) return;
+    final loc = (String key) => AppLocalizations.of(context, key);
     String url = _barcodeValue!.trim();
 
     if (!ContentParser.hasScheme(url)) {
@@ -117,23 +129,52 @@ class _ScannerScreenState extends State<ScannerScreen> with SingleTickerProvider
     }
 
     final uri = Uri.tryParse(url);
-    if (uri != null && await canLaunchUrl(uri)) {
-      try {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } catch (e) {
-        if (mounted) {
-          final loc = (String key) => AppLocalizations.of(context, key);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(loc('cannot_open_link')),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-        }
-      }
-    } else {
+    if (uri == null || !_allowedSchemes.contains(uri.scheme.toLowerCase())) {
       if (mounted) {
-        final loc = (String key) => AppLocalizations.of(context, key);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(loc('link_blocked')),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+
+    // Show the full destination and require explicit confirmation before
+    // leaving the app — the preview above only shows the host.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(loc('open_link_title')),
+        content: SelectableText(url),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(loc('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(loc('open')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final launched = await canLaunchUrl(uri) &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(loc('cannot_open_link')),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc('cannot_open_link')),
@@ -443,7 +484,7 @@ class _ScannerScreenState extends State<ScannerScreen> with SingleTickerProvider
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'SmartScan',
+                            loc('app_name'),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.bold,
@@ -509,7 +550,7 @@ class _ScannerScreenState extends State<ScannerScreen> with SingleTickerProvider
                       spacing: 12,
                       runSpacing: 12,
                       children: [
-                        if (_barcodeValue != null && _isUrl(_barcodeValue!))
+                        if (_canOpenScanned)
                           ElevatedButton.icon(
                             onPressed: _openUrl,
                             icon: const Icon(Icons.open_in_browser),

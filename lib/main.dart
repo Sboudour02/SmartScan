@@ -16,13 +16,13 @@ void main() {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: const SmartScanApp(),
+      child: const ScanViewProApp(),
     ),
   );
 }
 
-class SmartScanApp extends StatelessWidget {
-  const SmartScanApp({super.key});
+class ScanViewProApp extends StatelessWidget {
+  const ScanViewProApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +30,7 @@ class SmartScanApp extends StatelessWidget {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
     return MaterialApp(
-      title: 'SmartScan',
+      title: 'ScanView Pro',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,

@@ -152,7 +152,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
 
     try {
       final directory = await getTemporaryDirectory();
-      final zipPath = '${directory.path}/smartscan_batch_${DateTime.now().millisecondsSinceEpoch}.zip';
+      final zipPath = '${directory.path}/scanviewpro_batch_${DateTime.now().millisecondsSinceEpoch}.zip';
 
       final archive = Archive();
       final total = _parsedData.length;
@@ -202,7 +202,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
       if (mounted) {
         await Share.shareXFiles(
           [XFile(zipPath)],
-          text: 'Batch QR Codes ($total items) — SmartScan',
+          text: 'Batch QR Codes ($total items) — ScanView Pro',
         );
         await AdsService.onTaskCompleted();
       }
