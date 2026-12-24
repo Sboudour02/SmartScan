@@ -34,6 +34,7 @@ class ScanViewProApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
+      themeAnimationDuration: Duration.zero,
       locale: localeProvider.locale,
       supportedLocales: const [
         Locale('en', ''),

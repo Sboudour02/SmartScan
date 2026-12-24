@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
-import '../utils/localization.dart';
-import '../providers/locale_provider.dart';
 import 'package:provider/provider.dart';
-import '../providers/theme_provider.dart';
-import '../utils/environment_security.dart';
-import 'qr_generator_screen.dart';
-import 'barcode_generator_screen.dart';
-import 'scanner_screen.dart';
-import 'history_screen.dart';
-import 'batch_generator_screen.dart';
-import '../services/ads_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../providers/locale_provider.dart';
+import '../providers/theme_provider.dart';
+import '../services/ads_service.dart';
+import '../utils/localization.dart';
+import 'barcode_generator_screen.dart';
+import 'batch_generator_screen.dart';
+import 'history_screen.dart';
+import 'qr_generator_screen.dart';
+import 'scanner_screen.dart';
+
+/// Tab order (1.3.0): Scanner first, then QR, Barcode, Batch, History.
+/// Settings lives in the app bar, not in the bottom navigation.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -19,17 +22,136 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  static const String _lastTabKey = 'last_tab_index';
+  static const int _tabCount = 5;
+  static const int _scannerTab = 0;
+  static const int _historyTab = 4;
+
+  int _currentIndex = _scannerTab;
   int _historyRefreshKey = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreLastTab();
+  }
+
+  Future<void> _restoreLastTab() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getInt(_lastTabKey);
+    if (!mounted || saved == null) return;
+    if (saved < 0 || saved >= _tabCount || saved == _currentIndex) return;
+    setState(() {
+      _currentIndex = saved;
+      if (saved == _historyTab) _historyRefreshKey++;
+    });
+  }
+
+  Future<void> _selectTab(int index) async {
+    if (index != _currentIndex) {
+      setState(() {
+        _currentIndex = index;
+        if (index == _historyTab) _historyRefreshKey++;
+      });
+    } else if (index == _historyTab) {
+      setState(() => _historyRefreshKey++);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastTabKey, index);
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const _SettingsScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String loc(String key) => AppLocalizations.of(context, key);
+
+    final tabs = <Widget>[
+      ScannerScreen(isActive: _currentIndex == _scannerTab),
+      const QrGeneratorScreen(),
+      const BarcodeGeneratorScreen(),
+      const BatchGeneratorScreen(),
+      HistoryScreen(refreshKey: _historyRefreshKey),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(loc('app_name')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: loc('settings'),
+            onPressed: _openSettings,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: IndexedStack(index: _currentIndex, children: tabs),
+      ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Banner on QR / Barcode / Batch / History only — never over
+          // the scanner camera (tab 0).
+          if (_currentIndex != _scannerTab) const AdsBanner(),
+          NavigationBar(
+            selectedIndex: _currentIndex,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: _selectTab,
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.document_scanner_outlined),
+                selectedIcon: const Icon(Icons.document_scanner),
+                label: loc('scanner'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.qr_code_2_outlined),
+                selectedIcon: const Icon(Icons.qr_code_2),
+                label: loc('qr_short'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.view_column_outlined),
+                selectedIcon: const Icon(Icons.view_column),
+                label: loc('barcode_short'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.batch_prediction_outlined),
+                selectedIcon: const Icon(Icons.batch_prediction),
+                label: loc('batch_short'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.history_outlined),
+                selectedIcon: const Icon(Icons.history),
+                label: loc('history'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Settings page opened from the app bar. Appearance, language and the
+/// UMP privacy-options entry (shown only when consent requires it).
+class _SettingsScreen extends StatefulWidget {
+  const _SettingsScreen();
+
+  @override
+  State<_SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<_SettingsScreen> {
   bool _privacyOptionsRequired = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _runSecurityChecks();
-      _refreshPrivacyOptions();
-    });
+    _refreshPrivacyOptions();
   }
 
   Future<void> _refreshPrivacyOptions() async {
@@ -39,164 +161,78 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _runSecurityChecks() async {
-    final results = await EnvironmentSecurity.checkEnvironment();
-    if (!mounted) return;
-
-    final langCode = Provider.of<LocaleProvider>(context, listen: false).locale.languageCode;
-    await EnvironmentSecurity.showEnvironmentWarnings(context, results, langCode: langCode);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final loc = (String key) => AppLocalizations.of(context, key);
-
-    final tabs = [
-      const QrGeneratorScreen(), // QR Generator Screen
-      const BarcodeGeneratorScreen(), // Barcode Generator Screen
-      ScannerScreen(isActive: _currentIndex == 2), // Scanner Screen
-      HistoryScreen(refreshKey: _historyRefreshKey), // History Screen
-      _buildSettingsTab(context),
-    ];
+    final localeProvider = Provider.of<LocaleProvider>(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    String loc(String key) => AppLocalizations.of(context, key);
+    final isDark = themeProvider.themeMode == ThemeMode.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc('app_name')),
-        centerTitle: true,
-        elevation: 2,
-      ),
+      appBar: AppBar(title: Text(loc('settings'))),
       body: SafeArea(
-        child: IndexedStack(
-          index: _currentIndex,
-          children: tabs,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SwitchListTile(
+              value: isDark,
+              onChanged: themeProvider.toggleTheme,
+              title: Text(loc('dark_mode')),
+              secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(loc('language')),
+              trailing: DropdownButton<String>(
+                value: localeProvider.locale.languageCode,
+                underline: const SizedBox(),
+                items: [
+                  _languageItem('en', 'assets/flags/uk.png', 'English'),
+                  _languageItem('ar', 'assets/flags/algeria.png', 'العربية'),
+                  _languageItem('fr', 'assets/flags/france.png', 'Français'),
+                ],
+                onChanged: (val) {
+                  if (val != null) localeProvider.setLocale(Locale(val));
+                },
+              ),
+            ),
+            if (_privacyOptionsRequired) ...[
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(loc('privacy_options')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => AdsService.showPrivacyOptions(),
+              ),
+            ],
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(loc('version')),
+              trailing: const Text('1.3.0'),
+            ),
+          ],
         ),
-      ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Banner on generator/history/settings tabs only — never over
-          // the scanner camera (tab 2).
-          if (_currentIndex != 2) const AdsBanner(),
-          NavigationBar(
-        selectedIndex: _currentIndex,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (idx) {
-          setState(() {
-            _currentIndex = idx;
-            if (idx == 3) _historyRefreshKey++;
-          if (idx == 4) _refreshPrivacyOptions();
-          });
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.qr_code_2),
-            label: loc('qr_short'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.view_column),
-            label: loc('barcode_short'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.document_scanner),
-            label: loc('scanner'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.history),
-            label: loc('history'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings),
-            label: loc('settings'),
-          ),
-        ],
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildSettingsTab(BuildContext context) {
-    final localeProvider = Provider.of<LocaleProvider>(context);
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final loc = (String key) => AppLocalizations.of(context, key);
-
-    return ListView(
-      padding: const EdgeInsets.all(16.0),
-      children: [
-        SwitchListTile(
-          value: themeProvider.themeMode == ThemeMode.dark,
-          onChanged: (val) {
-            themeProvider.toggleTheme(val);
-          },
-          title: Text(loc('dark_mode')),
-          secondary: Icon(themeProvider.themeMode == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(loc('language')),
-          trailing: DropdownButton<String>(
-            value: localeProvider.locale.languageCode,
-            underline: const SizedBox(),
-            items: [
-              DropdownMenuItem(
-                value: 'en',
-                child: Row(
-                  children: [
-                    Image.asset('assets/flags/uk.png', width: 24, height: 24),
-                    const SizedBox(width: 8),
-                    const Text('English'),
-                  ],
-                ),
-              ),
-              DropdownMenuItem(
-                value: 'ar',
-                child: Row(
-                  children: [
-                    Image.asset('assets/flags/algeria.png', width: 24, height: 24),
-                    const SizedBox(width: 8),
-                    const Text('العربية'),
-                  ],
-                ),
-              ),
-              DropdownMenuItem(
-                value: 'fr',
-                child: Row(
-                  children: [
-                    Image.asset('assets/flags/france.png', width: 24, height: 24),
-                    const SizedBox(width: 8),
-                    const Text('Français'),
-                  ],
-                ),
-              ),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                localeProvider.setLocale(Locale(val));
-              }
-            },
-          ),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.batch_prediction),
-          title: Text(loc('batch_generation')),
-          subtitle: Text(loc('csv_support')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const BatchGeneratorScreen()));
-          },
-        ),
-        if (_privacyOptionsRequired) ...[
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(loc('privacy_options')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => AdsService.showPrivacyOptions(),
-          ),
+  DropdownMenuItem<String> _languageItem(
+    String value,
+    String flagAsset,
+    String label,
+  ) {
+    return DropdownMenuItem<String>(
+      value: value,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(flagAsset, width: 24, height: 24),
+          const SizedBox(width: 8),
+          Text(label),
         ],
-      ],
+      ),
     );
   }
 }
