@@ -267,14 +267,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8),
-                child: Text(
-                  '${visible.length} ${_loc('items_found')}',
-                  style: Theme.of(context).textTheme.bodySmall,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: Text(
+                    '${visible.length} ${_loc('items_found')}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
-              const Spacer(),
               if (_selectedIds.isNotEmpty) ...[
                 TextButton.icon(
                   onPressed: () => setState(_selectedIds.clear),
@@ -366,7 +369,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final hasLabel = item.label != null && item.label!.trim().isNotEmpty;
     final stamp = item.timestamp;
     final date =
-        '${stamp.day}/${stamp.month}/${stamp.year} '
+        '${stamp.day}/${stamp.month}/${stamp.year % 100} '
         '${stamp.hour.toString().padLeft(2, '0')}:'
         '${stamp.minute.toString().padLeft(2, '0')}';
 

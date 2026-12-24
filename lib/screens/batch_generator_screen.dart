@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:csv/csv.dart';
-import 'package:excel/excel.dart';
+import 'package:excel/excel.dart' hide Border;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../utils/export_helper.dart';
 import '../utils/localization.dart';
+import '../widgets/default_code_preview.dart';
 
 /// Batch generation (1.3.0):
 /// - pick a sheet (Excel) and the code/name columns (CSV & Excel)
@@ -123,6 +124,27 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
         return Barcode.itf();
       default:
         return Barcode.code128();
+    }
+  }
+
+  /// A valid example payload per batch barcode format, for the default
+  /// preview before any file is loaded.
+  String _exampleFor(String format) {
+    switch (format) {
+      case 'EAN-13':
+        return '1234567890128';
+      case 'EAN-8':
+        return '12345670';
+      case 'UPC-A':
+        return '123456789012';
+      case 'UPC-E':
+        return '01234565';
+      case 'Code 39':
+        return 'CODE39';
+      case 'ITF':
+        return '12345678';
+      default:
+        return 'CODE128';
     }
   }
 
@@ -843,7 +865,6 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
     final canGenerate = _validRows.isNotEmpty && !_isProcessing;
 
     return Scaffold(
-      appBar: AppBar(title: Text(loc('batch_generation'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -955,6 +976,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
       Row(
         children: [
           Expanded(
+            flex: 3,
             child: OutlinedButton.icon(
               onPressed: _isProcessing ? null : _pickFile,
               icon: const Icon(Icons.upload_file, size: 22),
@@ -971,17 +993,20 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          OutlinedButton.icon(
+          Expanded(
+            flex: 2,
+            child: OutlinedButton.icon(
             onPressed: _isProcessing
                 ? null
                 : () => ExportHelper.shareCsvTemplate(context: context),
             icon: const Icon(Icons.description_outlined, size: 20),
-            label: Text(_t('get_template')),
+            label: Text(_t('get_template'), overflow: TextOverflow.ellipsis),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 54),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
+            ),
             ),
           ),
         ],
@@ -993,13 +1018,30 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(
               children: [
-                Icon(
-                  Icons.upload_file_rounded,
-                  size: 72,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.4),
+                // Never an empty box until a file is loaded: each format
+                // with its name in its place — a clean QR for QR Code,
+                // and a real barcode of the selected format otherwise
+                // (never a substitute QR). No logo, no app name.
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: _selectedFormat == 'QR Code'
+                      ? Center(
+                          child: DefaultCodePreview(
+                            size: MediaQuery.of(context).size.width - 88,
+                          ),
+                        )
+                      : DefaultBarcodePreview(
+                          barcode: _barcodeFor(_selectedFormat),
+                          example: _exampleFor(_selectedFormat),
+                          width: double.infinity,
+                          height: 150,
+                        ),
                 ),
                 const SizedBox(height: 16),
                 Text(

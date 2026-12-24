@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +39,11 @@ import '../widgets/custom_barcode_overlay.dart';
 /// mode (continuous counting with optional duplicate rejection, a list,
 /// and CSV export through the share sheet).
 class ScannerScreen extends StatefulWidget {
+  /// Test-only: injects a decoded scan through the real accept path
+  /// (security check, result card, inventory) without a camera.
+  @visibleForTesting
+  static void Function(String value, String format)? debugInjectScan;
+
   /// Whether the host considers this tab active. Combined with the
   /// render-tree visibility check, so the camera also stops correctly if
   /// the host forgets to update this.
@@ -138,6 +144,9 @@ class _ScannerScreenState extends State<ScannerScreen>
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
     WidgetsBinding.instance.addObserver(this);
+    ScannerScreen.debugInjectScan = (value, format) {
+      if (mounted) unawaited(_accept(value, format));
+    };
     // First frame: the MobileScanner widget is attached by then, and the
     // render-tree check confirms whether this tab is really the visible
     // one before the camera is started.
@@ -175,6 +184,7 @@ class _ScannerScreenState extends State<ScannerScreen>
 
   @override
   void dispose() {
+    ScannerScreen.debugInjectScan = null;
     _visibilityTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _scanLineController.dispose();
@@ -1016,7 +1026,7 @@ class _ScannerScreenState extends State<ScannerScreen>
             },
           ),
 
-          _buildTopBar(theme),
+          Positioned(top: 0, left: 0, right: 0, child: _buildTopBar(theme)),
 
           if (_inventoryMode && _result == null) _buildInventoryBar(theme),
 

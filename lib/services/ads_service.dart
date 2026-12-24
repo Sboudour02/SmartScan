@@ -33,6 +33,16 @@ class AdsService {
   static DateTime? _lastInterstitialShown;
 
   static bool get canRequestAds => _canRequestAds;
+
+  /// Test-only: renders a clearly labelled test banner in the exact
+  /// production slot so screenshots show where the real banner sits.
+  /// Never set in release code paths.
+  @visibleForTesting
+  static bool showTestBanner = false;
+
+  /// Test-only override for the UMP privacy-options entry point.
+  @visibleForTesting
+  static bool? privacyOptionsRequiredOverride;
   static String get bannerUnitId => _bannerUnitId;
 
   /// Requests UMP consent first; initializes Mobile Ads only when ads may
@@ -64,6 +74,9 @@ class AdsService {
   /// True when UMP requires a privacy-options entry point for this user
   /// (EEA/UK/CH). Settings shows its tile only then.
   static Future<bool> privacyOptionsRequired() async {
+    if (privacyOptionsRequiredOverride != null) {
+      return privacyOptionsRequiredOverride!;
+    }
     try {
       return await ConsentInformation.instance
               .getPrivacyOptionsRequirementStatus() ==
@@ -77,12 +90,17 @@ class AdsService {
   /// Reopens the UMP privacy options form so the user can change their
   /// consent choice at any time.
   static Future<void> showPrivacyOptions() async {
-    await ConsentForm.showPrivacyOptionsForm((formError) {
-      if (formError != null) {
-        debugPrint('UMP privacy options form error: ${formError.message}');
-      }
-    });
-    _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    try {
+      await ConsentForm.showPrivacyOptionsForm((formError) {
+        if (formError != null) {
+          debugPrint('UMP privacy options form error: ${formError.message}');
+        }
+      });
+      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    } catch (e) {
+      debugPrint('UMP privacy options unavailable: $e');
+      return;
+    }
     if (_canRequestAds && !adsReady.value) {
       await MobileAds.instance.initialize();
       adsReady.value = true;
@@ -198,6 +216,19 @@ class _AdsBannerState extends State<AdsBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (AdsService.showTestBanner) {
+      return Container(
+        key: const Key('test_ad_banner'),
+        width: 320,
+        height: 50,
+        alignment: Alignment.center,
+        color: const Color(0xFFFFF3CD),
+        child: const Text(
+          'Test Ad • إعلان اختباري',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, fontFamilyFallback: ['NotoSansArabic']),
+        ),
+      );
+    }
     if (!_loaded || _ad == null) return const SizedBox.shrink();
     return SizedBox(
       width: _ad!.size.width.toDouble(),

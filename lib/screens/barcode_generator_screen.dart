@@ -8,6 +8,7 @@ import '../utils/export_helper.dart';
 import '../utils/history_manager.dart';
 import '../utils/localization.dart';
 import '../utils/security_helper.dart';
+import '../widgets/default_code_preview.dart';
 
 /// Barcode generator (1.3.0): sticky preview + fixed export bar, live
 /// validation with friendly localized errors and computed check digits,
@@ -147,14 +148,14 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
   // ---------------------------------------------------------------------------
   static const Map<String, Map<String, String>> _strings = {
     'en': {
-      'content_label': 'Barcode content',
+      'content_label': '{type} Data',
       'req_any': 'Letters, numbers and symbols are accepted.',
-      'req_ean13': '12 digits (check digit added) or 13 digits.',
-      'req_ean8': '7 digits (check digit added) or 8 digits.',
-      'req_upca': '11 digits (check digit added) or 12 digits.',
-      'req_upce': '6 to 8 digits.',
-      'req_code39': 'Uppercase letters, digits and - . \$ / + % space.',
-      'req_itf': 'Digits only, in an even count.',
+      'req_ean13': 'Digits only, no letters: 12 digits (check digit added for you) or 13 digits.',
+      'req_ean8': 'Digits only, no letters: 7 digits (check digit added for you) or 8 digits.',
+      'req_upca': 'Digits only, no letters: 11 digits (check digit added for you) or 12 digits.',
+      'req_upce': 'Digits only, no letters: 6 to 8 digits.',
+      'req_code39': 'UPPERCASE letters only (no lowercase), digits and - . \$ / + % space.',
+      'req_itf': 'Digits only, no letters, and an even count (2, 4, 6...).',
       'err_empty': 'Enter the barcode content.',
       'err_length': 'Wrong length for {type}. {req}',
       'err_checksum':
@@ -163,18 +164,18 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
       'err_numeric': '{type} accepts digits only.',
       'check_digit_hint': 'Check digit {digit} will be added automatically.',
       'preview_hint': 'Type below — the barcode updates live.',
-      'example': 'Example',
+      'example': 'e.g.,',
       'use_example': 'Use example',
     },
     'ar': {
-      'content_label': 'محتوى الباركود',
+      'content_label': 'بيانات {type}',
       'req_any': 'تُقبل الحروف والأرقام والرموز.',
-      'req_ean13': '12 رقمًا (يُضاف رقم التحقق) أو 13 رقمًا.',
-      'req_ean8': '7 أرقام (يُضاف رقم التحقق) أو 8 أرقام.',
-      'req_upca': '11 رقمًا (يُضاف رقم التحقق) أو 12 رقمًا.',
-      'req_upce': 'من 6 إلى 8 أرقام.',
-      'req_code39': 'حروف كبيرة وأرقام و - . \$ / + % ومسافة.',
-      'req_itf': 'أرقام فقط وبعدد زوجي.',
+      'req_ean13': 'أرقام فقط، بلا حروف: 12 رقمًا (نضيف رقم التحقق عنك) أو 13 رقمًا.',
+      'req_ean8': 'أرقام فقط، بلا حروف: 7 أرقام (نضيف رقم التحقق عنك) أو 8 أرقام.',
+      'req_upca': 'أرقام فقط، بلا حروف: 11 رقمًا (نضيف رقم التحقق عنك) أو 12 رقمًا.',
+      'req_upce': 'أرقام فقط، بلا حروف: من 6 إلى 8 أرقام.',
+      'req_code39': 'حروف لاتينية كبيرة فقط (لا صغيرة)، وأرقام و - . \$ / + % ومسافة.',
+      'req_itf': 'أرقام فقط، بلا حروف، وبعدد زوجي (2، 4، 6...).',
       'err_empty': 'أدخل محتوى الباركود.',
       'err_length': 'طول غير صحيح لـ {type}. {req}',
       'err_checksum': 'رقم التحقق غير صحيح لـ {type}. الرقم الأخير المتوقع: {digit}.',
@@ -182,18 +183,18 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
       'err_numeric': '{type} يقبل الأرقام فقط.',
       'check_digit_hint': 'سيُضاف رقم التحقق {digit} تلقائيًا.',
       'preview_hint': 'اكتب بالأسفل — يتحدث الباركود مباشرة.',
-      'example': 'مثال',
+      'example': 'مثال:',
       'use_example': 'استعمال المثال',
     },
     'fr': {
-      'content_label': 'Contenu du code-barres',
+      'content_label': 'Données {type}',
       'req_any': 'Lettres, chiffres et symboles acceptés.',
-      'req_ean13': '12 chiffres (clé ajoutée) ou 13 chiffres.',
-      'req_ean8': '7 chiffres (clé ajoutée) ou 8 chiffres.',
-      'req_upca': '11 chiffres (clé ajoutée) ou 12 chiffres.',
-      'req_upce': '6 à 8 chiffres.',
-      'req_code39': 'Majuscules, chiffres et - . \$ / + % espace.',
-      'req_itf': 'Chiffres uniquement, en nombre pair.',
+      'req_ean13': 'Chiffres uniquement, pas de lettres : 12 chiffres (clé ajoutée pour vous) ou 13.',
+      'req_ean8': 'Chiffres uniquement, pas de lettres : 7 chiffres (clé ajoutée pour vous) ou 8.',
+      'req_upca': 'Chiffres uniquement, pas de lettres : 11 chiffres (clé ajoutée pour vous) ou 12.',
+      'req_upce': 'Chiffres uniquement, pas de lettres : 6 à 8 chiffres.',
+      'req_code39': 'MAJUSCULES uniquement (pas de minuscules), chiffres et - . \$ / + % espace.',
+      'req_itf': 'Chiffres uniquement, pas de lettres, en nombre pair (2, 4, 6...).',
       'err_empty': 'Saisissez le contenu du code-barres.',
       'err_length': 'Longueur incorrecte pour {type}. {req}',
       'err_checksum':
@@ -202,7 +203,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
       'err_numeric': '{type} n\'accepte que des chiffres.',
       'check_digit_hint': 'La clé de contrôle {digit} sera ajoutée automatiquement.',
       'preview_hint': 'Tapez ci-dessous — le code se met à jour en direct.',
-      'example': 'Exemple',
+      'example': 'ex. :',
       'use_example': "Utiliser l'exemple",
     },
   };
@@ -385,7 +386,12 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
     final error = _validationError();
     final isValid = error == null;
     final pendingCheckDigit = _pendingCheckDigit;
-    final is2d = ['DataMatrix', 'PDF417', 'Aztec'].contains(_selectedType.name);
+    // Reference shapes: DataMatrix/Aztec square, PDF417 wide and short,
+    // linear formats wide lines with the content under them.
+    final isSquare = ['DataMatrix', 'Aztec'].contains(_selectedType.name);
+    final previewHeight =
+        isSquare ? 210.0 : (_selectedType.name == 'PDF417' ? 110.0 : 150.0);
+    final previewWidth = isSquare ? 210.0 : double.infinity;
 
     return Scaffold(
       bottomNavigationBar: SafeArea(
@@ -416,29 +422,36 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
             child: Hero(
               tag: 'barcode_preview',
               child: Card(
-                elevation: 8,
+                elevation: 2,
+                shadowColor: Colors.black12,
+                margin: EdgeInsets.zero,
+                color: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide.none,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.zero,
                   child: RepaintBoundary(
                     key: _globalKey,
                     child: Container(
+                      // Only a safe quiet-zone margin: the barcode
+                      // fills the box, large and fully readable.
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
+                        horizontal: 28,
+                        vertical: 36,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(28),
                       ),
                       child: isValid
-                          ? BarcodeWidget(
+                          ? Center(
+                              child: BarcodeWidget(
                               barcode: _selectedType.barcode,
                               data: _data,
-                              width: double.infinity,
-                              height: is2d ? 180 : 130,
+                              width: previewWidth,
+                              height: previewHeight,
                               style: const TextStyle(
                                 color: Colors.black,
                                 fontWeight: FontWeight.bold,
@@ -456,39 +469,19 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                                   ),
                                 ),
                               ),
-                            )
-                          : SizedBox(
-                              height: is2d ? 180 : 130,
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.view_week_outlined,
-                                        size: 40,
-                                        color: Colors.grey.shade400,
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        _data.isEmpty
-                                            ? _t('preview_hint')
-                                            : (error ?? ''),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: _data.isEmpty
-                                              ? Colors.grey.shade600
-                                              : Colors.redAccent,
-                                          fontWeight: _data.isEmpty
-                                              ? FontWeight.normal
-                                              : FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                               ),
+                            )
+                          // Never an empty box, and never a substitute QR:
+                          // a barcode is lines with digits/letters, unlike
+                          // the square QR, so an empty or invalid input
+                          // shows a real barcode of this exact format,
+                          // built from its valid example (no logo, no app
+                          // name). An invalid entry also shows its error.
+                          : DefaultBarcodePreview(
+                              barcode: _selectedType.barcode,
+                              example: _selectedType.example,
+                              width: previewWidth,
+                              height: previewHeight,
                             ),
                     ),
                   ),
@@ -508,23 +501,29 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 48,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _barcodeTypes.length,
-                    itemBuilder: (context, index) {
-                      final type = _barcodeTypes[index];
-                      final isSelected = _selectedType.name == type.name;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                // Format buttons in a grid under the card, selected one
+                // highlighted — same style as the current app.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in _barcodeTypes)
+                      SizedBox(
+                        width: (MediaQuery.of(context).size.width - 56) / 4,
                         child: ChoiceChip(
-                          label: Text(type.name),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
+                          label: SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              type.name,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          selected: isSelected,
+                          showCheckmark: false,
+                          labelPadding: EdgeInsets.zero,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          selected: _selectedType.name == type.name,
                           // Input is preserved across format switches.
                           onSelected: (selected) {
                             if (selected) {
@@ -534,19 +533,24 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                           selectedColor: Theme.of(context)
                               .colorScheme
                               .primary
-                              .withValues(alpha: 0.2),
+                              .withValues(alpha: 0.15),
+                          side: BorderSide(
+                            color: _selectedType.name == type.name
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey.shade400,
+                            width: _selectedType.name == type.name ? 1.6 : 1,
+                          ),
+                          shape: const StadiumBorder(),
                           labelStyle: TextStyle(
-                            color: isSelected
+                            fontSize: 12.5,
+                            color: _selectedType.name == type.name
                                 ? Theme.of(context).colorScheme.primary
                                 : null,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 TextFormField(
@@ -559,12 +563,14 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                       ? [FilteringTextInputFormatter.digitsOnly]
                       : null,
                   decoration: InputDecoration(
-                    labelText: _t('content_label'),
-                    hintText: '${_t('example')}: ${_selectedType.example}',
+                    labelText: _t('content_label', params: {'type': _selectedType.name}),
+                    hintText: '${_t('example')} ${_selectedType.example}',
                     helperText: _t(_selectedType.requirementKey),
                     errorText: _data.isEmpty ? null : error,
+                    filled: true,
+                    fillColor: Colors.white,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     prefixIcon: const Icon(Icons.view_week_outlined),
                     suffixIcon: _dataController.text.isNotEmpty

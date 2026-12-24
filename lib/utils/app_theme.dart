@@ -48,6 +48,8 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Roboto',
+      fontFamilyFallback: const ['NotoSansArabic'],
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark ? backgroundDark : backgroundLight,
@@ -60,6 +62,8 @@ class AppTheme {
         iconTheme: const IconThemeData(color: Colors.white),
         actionsIconTheme: const IconThemeData(color: Colors.white),
         titleTextStyle: const TextStyle(
+          fontFamily: 'Roboto',
+          fontFamilyFallback: ['NotoSansArabic'],
           color: Colors.white,
           fontSize: 20,
           fontWeight: FontWeight.w700,
@@ -165,7 +169,7 @@ class AppTheme {
         backgroundColor: scheme.surfaceContainerHighest,
         selectedColor:
             isDark ? sky.withValues(alpha: 0.25) : sky.withValues(alpha: 0.30),
-        labelStyle: TextStyle(color: scheme.onSurface),
+        labelStyle: TextStyle(fontFamily: 'Roboto', fontFamilyFallback: const ['NotoSansArabic'], color: scheme.onSurface),
         side: BorderSide(color: scheme.outlineVariant),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -188,6 +192,24 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: isDark ? sky : navy,
         textColor: scheme.onSurface,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Roboto',
+          fontFamilyFallback: const ['NotoSansArabic'],
+          fontSize: 16,
+          color: scheme.onSurface,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontFamily: 'Roboto',
+          fontFamilyFallback: const ['NotoSansArabic'],
+          fontSize: 14,
+          color: scheme.onSurfaceVariant,
+        ),
+        leadingAndTrailingTextStyle: TextStyle(
+          fontFamily: 'Roboto',
+          fontFamilyFallback: const ['NotoSansArabic'],
+          fontSize: 14,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,

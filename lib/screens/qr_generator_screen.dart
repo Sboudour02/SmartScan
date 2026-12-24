@@ -11,6 +11,7 @@ import '../utils/export_helper.dart';
 import '../utils/history_manager.dart';
 import '../utils/localization.dart';
 import '../utils/security_helper.dart';
+import '../widgets/default_code_preview.dart';
 
 /// QR Studio (1.3.0): sticky preview + fixed export bar, per-template inputs
 /// that survive template switches, validated & escaped payloads, a removable
@@ -46,7 +47,6 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
   final GlobalKey _globalKey = GlobalKey();
 
   String _selectedTemplate = 'URL';
-  String _selectedSize = 'Medium';
   String _selectedFormat = 'PNG';
   Color _qrColor = Colors.black;
   Color _bgColor = Colors.white;
@@ -62,11 +62,6 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
   DateTime? _eventStart;
   DateTime? _eventEnd;
 
-  static const Map<String, double> _sizeMap = {
-    'Small': 190.0,
-    'Medium': 240.0,
-    'Large': 300.0,
-  };
   static const List<String> _formats = ['PNG', 'JPEG', 'PDF', 'SVG'];
   static const List<String> _templates = [
     'URL',
@@ -79,22 +74,12 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
     'Event',
     'Crypto',
   ];
-  static const Map<String, IconData> _templateIcons = {
-    'URL': Icons.link,
-    'Text': Icons.notes,
-    'WiFi': Icons.wifi,
-    'Contact': Icons.contact_page_outlined,
-    'Email': Icons.email_outlined,
-    'Location': Icons.location_on_outlined,
-    'SMS': Icons.sms_outlined,
-    'Event': Icons.event_outlined,
-    'Crypto': Icons.currency_bitcoin,
-  };
 
   // One controller per field: switching templates never clears or mixes
   // inputs (previously Email/SMS shared controllers and everything was
   // wiped on every template change).
-  final _urlController = TextEditingController(text: 'https://example.com');
+  // No prefilled example: the preview opens on the app's own QR.
+  final _urlController = TextEditingController();
   final _textController = TextEditingController();
   final _wifiSsidController = TextEditingController();
   final _wifiPassController = TextEditingController();
@@ -195,7 +180,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       'tpl_SMS': 'SMS',
       'tpl_Event': 'Event',
       'tpl_Crypto': 'Crypto',
-      'url_label': 'Website URL',
+      'url_label': 'URL Data',
       'text_label': 'Text',
       'wifi_ssid': 'Network name (SSID)',
       'wifi_password': 'Password',
@@ -228,6 +213,15 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       'remove_logo': 'Remove logo',
       'change_logo': 'Change logo',
       'preview_hint': 'Fill in the fields below — the code updates live.',
+      'guide_URL': 'Paste a full web link. Example: https://example.com',
+      'guide_Text': 'Any text works: letters, numbers and symbols.',
+      'guide_WiFi': 'Type the network name exactly as on the router, then its password.',
+      'guide_Contact': 'A name or a phone number is enough to start.',
+      'guide_Email': 'Type a valid email address. Example: name@example.com',
+      'guide_SMS': 'Type a phone number with its country code. Example: +213555000000',
+      'guide_Location': 'Numbers only: latitude and longitude. Example: 36.75 and 3.06',
+      'guide_Event': 'Give the event a title, then pick its start and end.',
+      'guide_Crypto': 'Paste the wallet address exactly, without spaces.',
       'err_empty': 'Enter some content first.',
       'err_url': 'Enter a valid URL, e.g. https://example.com',
       'err_ssid': 'Enter the network name (SSID).',
@@ -295,6 +289,15 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       'remove_logo': 'إزالة الشعار',
       'change_logo': 'تغيير الشعار',
       'preview_hint': 'املأ الحقول بالأسفل — يتحدث الرمز مباشرة.',
+      'guide_URL': 'الصق رابط موقع كاملًا. مثال: https://example.com',
+      'guide_Text': 'أي نص يعمل: حروف وأرقام ورموز.',
+      'guide_WiFi': 'اكتب اسم الشبكة كما هو في الراوتر تمامًا، ثم كلمة سرها.',
+      'guide_Contact': 'يكفي الاسم أو رقم الهاتف للبدء.',
+      'guide_Email': 'اكتب بريدًا إلكترونيًا صحيحًا. مثال: name@example.com',
+      'guide_SMS': 'اكتب رقم الهاتف مع رمز البلد. مثال: +213555000000',
+      'guide_Location': 'أرقام فقط: خط العرض وخط الطول. مثال: 36.75 و3.06',
+      'guide_Event': 'أعطِ الحدث عنوانًا، ثم اختر بدايته ونهايته.',
+      'guide_Crypto': 'الصق عنوان المحفظة كما هو تمامًا، دون مسافات.',
       'err_empty': 'أدخل محتوى أولًا.',
       'err_url': 'أدخل رابطًا صحيحًا، مثال: https://example.com',
       'err_ssid': 'أدخل اسم الشبكة (SSID).',
@@ -361,6 +364,15 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       'remove_logo': 'Retirer le logo',
       'change_logo': 'Changer le logo',
       'preview_hint': 'Remplissez les champs — le code se met à jour en direct.',
+      'guide_URL': 'Collez un lien web complet. Exemple : https://example.com',
+      'guide_Text': 'Tout texte convient : lettres, chiffres et symboles.',
+      'guide_WiFi': 'Tapez le nom du réseau exactement comme sur le routeur, puis son mot de passe.',
+      'guide_Contact': 'Un nom ou un numéro de téléphone suffit pour commencer.',
+      'guide_Email': 'Tapez une adresse e-mail valide. Exemple : nom@exemple.com',
+      'guide_SMS': 'Tapez un numéro avec son indicatif pays. Exemple : +213555000000',
+      'guide_Location': 'Chiffres uniquement : latitude et longitude. Exemple : 36.75 et 3.06',
+      'guide_Event': "Donnez un titre à l'événement, puis choisissez début et fin.",
+      'guide_Crypto': "Collez l'adresse du portefeuille exactement, sans espaces.",
       'err_empty': "Saisissez d'abord un contenu.",
       'err_url': 'Saisissez une URL valide, ex. https://example.com',
       'err_ssid': 'Saisissez le nom du réseau (SSID).',
@@ -901,9 +913,10 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
     final loc = (String key) => AppLocalizations.of(context, key);
     final payload = _buildPayload();
     final report = _scannability(payload);
-    final qrSize = _sizeMap[_selectedSize] ?? 240.0;
-    final maxPreviewWidth = MediaQuery.of(context).size.width - 96;
-    final effectiveQrSize = qrSize.clamp(140.0, maxPreviewWidth);
+    // Reference style: large square QR filling the white card, with
+    // the card's white margin as the safe quiet zone for scanning
+    // (16 outer + 28 card padding on each side).
+    final effectiveQrSize = MediaQuery.of(context).size.width - 88;
 
     return Scaffold(
       // Fixed export bar: always reachable, never scrolls away.
@@ -951,22 +964,26 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
             child: Hero(
               tag: 'qr_preview',
               child: Card(
-                elevation: 8,
+                elevation: 2,
+                shadowColor: Colors.black12,
+                margin: EdgeInsets.zero,
+                color: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide.none,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.zero,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       RepaintBoundary(
                         key: _globalKey,
                         child: Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(28),
                           decoration: BoxDecoration(
                             color: _bgColor,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(28),
                           ),
                           child: payload.isValid
                               ? Stack(
@@ -1033,34 +1050,13 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                                       ),
                                   ],
                                 )
-                              : SizedBox(
-                                  width: effectiveQrSize,
-                                  height: effectiveQrSize,
-                                  child: Center(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(16),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _templateIcons[_selectedTemplate],
-                                            size: 44,
-                                            color: Colors.grey.shade400,
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            payload.errorKey != null
-                                                ? _t(payload.errorKey!)
-                                                : _t('preview_hint'),
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: Colors.grey.shade600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                              // Never an empty box: a clean default QR,
+                              // no logo and no app name, until the user
+                              // types.
+                              : DefaultCodePreview(
+                                  size: effectiveQrSize,
+                                  foreground: _qrColor,
+                                  background: _bgColor,
                                 ),
                         ),
                       ),
@@ -1108,30 +1104,28 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 48,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _templates.length,
-                    itemBuilder: (context, index) {
-                      final template = _templates[index];
-                      final isSelected = _selectedTemplate == template;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                // Template buttons in a grid under the card, selected
+                // one highlighted — same style as the current app.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final template in _templates)
+                      SizedBox(
+                        width: (MediaQuery.of(context).size.width - 48) / 3,
                         child: ChoiceChip(
-                          avatar: Icon(
-                            _templateIcons[template],
-                            size: 18,
-                            color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : null,
+                          label: SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              _t('tpl_$template'),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          label: Text(_t('tpl_$template')),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          selected: isSelected,
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          selected: _selectedTemplate == template,
                           // Inputs are kept: only the template changes.
                           onSelected: (selected) {
                             if (selected) {
@@ -1141,21 +1135,46 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                           selectedColor: Theme.of(context)
                               .colorScheme
                               .primary
-                              .withValues(alpha: 0.2),
+                              .withValues(alpha: 0.15),
+                          side: BorderSide(
+                            color: _selectedTemplate == template
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey.shade400,
+                            width: _selectedTemplate == template ? 1.6 : 1,
+                          ),
+                          shape: const StadiumBorder(),
                           labelStyle: TextStyle(
-                            color: isSelected
+                            fontSize: 14.5,
+                            color: _selectedTemplate == template
                                 ? Theme.of(context).colorScheme.primary
                                 : null,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _t('guide_$_selectedTemplate'),
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontSize: 13.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 ..._buildTemplateFields(),
                 const SizedBox(height: 24),
                 _buildDesignSection(loc),
@@ -1172,7 +1191,9 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       labelText: label,
       hintText: hint,
       prefixIcon: Icon(icon),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
     );
   }
 
@@ -1432,7 +1453,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
             decoration: _decoration(
               _t('url_label'),
               Icons.link,
-              hint: 'https://example.com',
+              hint: 'e.g., https://example.com',
             ).copyWith(
               suffixIcon: _urlController.text.isNotEmpty
                   ? IconButton(
@@ -1579,34 +1600,6 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                     .withValues(alpha: 0.2),
               ),
             ],
-          ),
-          const SizedBox(height: 20),
-          Text(
-            loc('qr_size'),
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: _sizeMap.keys.map((size) {
-              final isSelected = _selectedSize == size;
-              return ChoiceChip(
-                label: Text(size),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                selected: isSelected,
-                onSelected: (val) {
-                  if (val) setState(() => _selectedSize = size);
-                },
-                selectedColor: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: 0.2),
-              );
-            }).toList(),
           ),
           const SizedBox(height: 20),
           Text(

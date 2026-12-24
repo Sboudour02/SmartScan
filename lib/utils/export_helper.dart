@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show rootBundle;
 // NOTE(1.3.0): `image` is currently only a transitive dependency (via other
 // packages). It compiles and works, but it should be promoted to a direct
 // dependency in pubspec.yaml (image: ^4.3.0) so a future transitive change
@@ -545,6 +546,52 @@ class ExportHelper {
   // PDF label export
   // ---------------------------------------------------------------------------
 
+
+  static pw.Font? _arabicFont;
+  static pw.Font? _arabicFontBold;
+  static Future<void> _loadArabicFonts() async {
+    _arabicFont ??= pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'));
+    _arabicFontBold ??= pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'));
+  }
+  static bool _hasArabic(String t) => RegExp(r'[\u0600-\u06FF]').hasMatch(t);
+
+  /// Full-RTL helpers (Sid Ahmed's requirement): Arabic text is laid out
+  /// right-to-left end to end — page direction, header/grid order,
+  /// alignment, and bidi anchoring of numbers and punctuation.
+  static pw.TextDirection _directionFor(String t) =>
+      _hasArabic(t) ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+
+  /// Anchors edge punctuation/numbers inside the RTL run with RLM marks
+  /// so e.g. «خصم 20%!» and «السعر: 50 دج» keep their visual order.
+  static String _bidi(String t) {
+    if (!_hasArabic(t)) return t;
+    var s = t.replaceAll('\u2014', '-').replaceAll('\u2013', '-');
+    // dart_pdf reverses embedded Latin runs and does not mirror
+    // parentheses; isolate LTR runs and swap bracket glyphs so the
+    // printed result reads correctly (verified visually).
+    s = s.replaceAllMapped(RegExp(r'[A-Za-z][A-Za-z0-9\-]*'), (m) {
+      // Reverse segment order and letter order, keep digit order:
+      // SKU-123 -> 123-UKS logically, printed back as SKU-123.
+      final tokens = RegExp(r'[A-Za-z]+|[0-9]+|[^A-Za-z0-9]+')
+          .allMatches(m.group(0)!)
+          .map((t) => t.group(0)!)
+          .toList();
+      return tokens.reversed
+          .map((t) => RegExp(r'^[A-Za-z]+$').hasMatch(t)
+              ? t.split('').reversed.join()
+              : t)
+          .join();
+    });
+    s = s
+        .replaceAll('(', '\uE000')
+        .replaceAll(')', '(')
+        .replaceAll('\uE000', ')');
+    return '\u200F$s\u200F';
+  }
+
+  static pw.TextAlign _alignFor(String t) =>
+      _hasArabic(t) ? pw.TextAlign.right : pw.TextAlign.center;
+
   /// Builds a one-page A4 PDF label: title, the code image, the encoded
   /// content underneath, and a small ScanView Pro footer.
   static Future<Uint8List> buildLabelPdf({
@@ -552,6 +599,7 @@ class ExportHelper {
     required String label,
     String? contentText,
   }) async {
+    await _loadArabicFonts();
     final pdf = pw.Document();
     final image = pw.MemoryImage(pngBytes);
     final trimmedContent = (contentText ?? '').trim();
@@ -559,9 +607,12 @@ class ExportHelper {
         ? '${trimmedContent.substring(0, 300)}…'
         : trimmedContent;
 
+    final pageRtl = _hasArabic(label) || _hasArabic(shownContent);
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
+        textDirection:
+            pageRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         margin: const pw.EdgeInsets.all(40),
         build: (pw.Context context) {
           return pw.Center(
@@ -573,27 +624,35 @@ class ExportHelper {
               ),
               child: pw.Column(
                 mainAxisSize: pw.MainAxisSize.min,
-                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                 children: [
                   if (label.trim().isNotEmpty) ...[
                     pw.Text(
-                      label.trim(),
-                      textAlign: pw.TextAlign.center,
+                      _bidi(label.trim()),
+                      textAlign: _alignFor(label),
+                      textDirection: _directionFor(label),
                       style: pw.TextStyle(
+                        font: _arabicFont,
+                        fontBold: _arabicFontBold,
+                        fontFallback: [pw.Font.helvetica(), pw.Font.helveticaBold()],
                         fontSize: 20,
                         fontWeight: pw.FontWeight.bold,
                       ),
                     ),
                     pw.SizedBox(height: 18),
                   ],
-                  pw.Image(image, width: 300, height: 300),
+                  pw.Center(child: pw.Image(image, width: 300, height: 300)),
                   if (shownContent.isNotEmpty) ...[
                     pw.SizedBox(height: 18),
                     pw.Text(
-                      shownContent,
-                      textAlign: pw.TextAlign.center,
+                      _bidi(shownContent),
+                      textAlign: _alignFor(shownContent),
                       maxLines: 4,
-                      style: const pw.TextStyle(
+                      textDirection: _directionFor(shownContent),
+                      style: pw.TextStyle(
+                        font: _arabicFont,
+                        fontBold: _arabicFontBold,
+                        fontFallback: [pw.Font.helvetica(), pw.Font.helveticaBold()],
                         fontSize: 11,
                         color: PdfColors.grey700,
                       ),
@@ -602,6 +661,7 @@ class ExportHelper {
                   pw.SizedBox(height: 22),
                   pw.Text(
                     'ScanView Pro',
+                    textAlign: pw.TextAlign.center,
                     style: const pw.TextStyle(
                       fontSize: 9,
                       color: PdfColors.grey500,
@@ -659,6 +719,7 @@ class ExportHelper {
     String? title,
     int columns = 3,
   }) async {
+    await _loadArabicFonts();
     final pdf = pw.Document();
     final cols = columns.clamp(1, 5);
     // A4 usable width with 36pt margins ≈ 523pt.
@@ -680,19 +741,25 @@ class ExportHelper {
           ),
           child: pw.Column(
             mainAxisSize: pw.MainAxisSize.min,
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
-              pw.Image(
+              pw.Center(
+                child: pw.Image(
                 pw.MemoryImage(item.pngBytes),
-                width: imageSize,
-                height: imageSize,
+                  width: imageSize,
+                  height: imageSize,
+                ),
               ),
               pw.SizedBox(height: 6),
               pw.Text(
-                shownLabel,
-                textAlign: pw.TextAlign.center,
+                _bidi(shownLabel),
+                textAlign: _alignFor(shownLabel),
                 maxLines: 2,
+                textDirection: _directionFor(shownLabel),
                 style: pw.TextStyle(
+                  font: _arabicFont,
+                  fontBold: _arabicFontBold,
+                        fontFallback: [pw.Font.helvetica(), pw.Font.helveticaBold()],
                   fontSize: 9,
                   fontWeight: pw.FontWeight.bold,
                 ),
@@ -719,9 +786,15 @@ class ExportHelper {
       );
     }
 
+    final arabicCount =
+        items.where((i) => _hasArabic(i.label)).length;
+    final pageRtl = _hasArabic(title ?? '') ||
+        (items.isNotEmpty && arabicCount * 2 >= items.length);
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        textDirection:
+            pageRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         margin: const pw.EdgeInsets.all(36),
         maxPages: 500,
         header: (pw.Context context) => pw.Padding(
@@ -732,8 +805,13 @@ class ExportHelper {
               pw.Text(
                 (title == null || title.trim().isEmpty)
                     ? 'ScanView Pro — Labels'
-                    : title.trim(),
+                    : _bidi(title.trim()),
+                textAlign: _alignFor(title ?? ''),
+                textDirection: _directionFor(title ?? ''),
                 style: pw.TextStyle(
+                  font: _arabicFont,
+                  fontBold: _arabicFontBold,
+                        fontFallback: [pw.Font.helvetica(), pw.Font.helveticaBold()],
                   fontSize: 13,
                   fontWeight: pw.FontWeight.bold,
                 ),
