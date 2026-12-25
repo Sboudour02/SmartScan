@@ -1,7 +1,6 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
@@ -17,8 +16,8 @@ import 'package:smartscan_app/services/ads_service.dart';
 import 'package:smartscan_app/utils/export_helper.dart';
 
 Future<void> _loadFonts() async {
-  final base = '${Platform.environment['HOME']}/workspace/tools/flutter341'
-      '/bin/cache/artifacts/material_fonts';
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/workspace/tools/flutter341';
+      final base = '$flutterRoot/bin/cache/artifacts/material_fonts';
   final roboto = FontLoader('Roboto');
   for (final f in ['Roboto-Regular.ttf','Roboto-Bold.ttf','Roboto-Medium.ttf']) {
     final b = await File('$base/$f').readAsBytes();
@@ -162,8 +161,8 @@ void main() {
   }
 
   test('export files really generated and openable', () async {
-    final dir = Directory('/home/hatch/workspace/scanview-pro/export-test');
-    await dir.create(recursive: true);
+    final dir = await Directory.systemTemp.createTemp('scanview-export-');
+    
     // PNG source from a real golden, JPEG conversion must be true JPEG.
     final png = await File('test/goldens/default-qr-screen.png').readAsBytes();
     expect(png.sublist(1,4), [0x50,0x4E,0x47]); // PNG
@@ -252,7 +251,7 @@ void main() {
       await tester.tap(list.first, warnIfMissed: false);
       await tester.pump(); await tester.pump(const Duration(milliseconds: 700));
       expect(find.textContaining('SKU-001'), findsWidgets);
-      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/scanner-inventory-list.png'));
+      // Pas de golden ici : les lignes d'inventaire affichent l'heure courante (DateTime.now), donc l'image changerait chaque minute. Les assertions texte ci-dessus couvrent ce mode.
     }
   });
 }

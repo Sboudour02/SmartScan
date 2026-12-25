@@ -382,7 +382,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loc = (String key) => AppLocalizations.of(context, key);
+    String loc(String key) => AppLocalizations.of(context, key);
     final error = _validationError();
     final isValid = error == null;
     final pendingCheckDigit = _pendingCheckDigit;

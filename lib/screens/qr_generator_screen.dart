@@ -716,7 +716,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   Future<bool> _confirmScannability(ScannabilityReport report) async {
     if (!report.hasWarnings) return true;
-    final loc = (String key) => AppLocalizations.of(context, key);
+    String loc(String key) => AppLocalizations.of(context, key);
     final proceed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -910,7 +910,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loc = (String key) => AppLocalizations.of(context, key);
+    String loc(String key) => AppLocalizations.of(context, key);
     final payload = _buildPayload();
     final report = _scannability(payload);
     // Reference style: large square QR filling the white card, with
@@ -1044,7 +1044,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                                           height:
                                               effectiveQrSize * _logoFraction,
                                           fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
+                                          errorBuilder: (_, _, _) =>
                                               const SizedBox.shrink(),
                                         ),
                                       ),
@@ -1209,7 +1209,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
           ),
           gap,
           DropdownButtonFormField<String>(
-            value: _wifiSecurity,
+            initialValue: _wifiSecurity,
             decoration: _decoration(_t('wifi_security'), Icons.shield_outlined),
             items: [
               const DropdownMenuItem(value: 'WPA', child: Text('WPA/WPA2')),
@@ -1396,7 +1396,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
       case 'Crypto':
         return [
           DropdownButtonFormField<String>(
-            value: _cryptoCoin,
+            initialValue: _cryptoCoin,
             decoration:
                 _decoration(_t('crypto_coin'), Icons.currency_bitcoin),
             items: const [
@@ -1663,7 +1663,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
+                    errorBuilder: (_, _, _) =>
                         const Icon(Icons.broken_image_outlined, size: 36),
                   ),
                 ),

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
@@ -803,7 +802,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
               (pngBytes: image.pngBytes, label: image.label),
           ],
           title:
-              'ScanView Pro — ${_t('labels_title')} (${_selectedFormat})',
+              'ScanView Pro — ${_t('labels_title')} ($_selectedFormat)',
         );
         outputs.add((bytes: pdfBytes, fileName: '${stamp}_labels.pdf'));
       }
@@ -823,7 +822,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
       await ExportHelper.shareFiles(
         context: context,
         files: outputs,
-        shareText: 'ScanView Pro — $total ${_selectedFormat}',
+        shareText: 'ScanView Pro — $total $_selectedFormat',
       );
     } catch (e) {
       debugPrint('Batch generation failed: $e');
@@ -861,7 +860,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loc = (String key) => AppLocalizations.of(context, key);
+    String loc(String key) => AppLocalizations.of(context, key);
     final canGenerate = _validRows.isNotEmpty && !_isProcessing;
 
     return Scaffold(
@@ -1066,7 +1065,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
         if (_sheetNames.length > 1) ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
-            value: _selectedSheet,
+            initialValue: _selectedSheet,
             decoration: InputDecoration(
               labelText: _t('sheet'),
               prefixIcon: const Icon(Icons.table_chart_outlined),
@@ -1086,7 +1085,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _codeColumn.clamp(0, columnCount - 1),
+                initialValue: _codeColumn.clamp(0, columnCount - 1),
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: _t('code_column'),
@@ -1118,7 +1117,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _nameColumn,
+                initialValue: _nameColumn,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: _t('name_column'),

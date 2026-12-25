@@ -952,7 +952,7 @@ class ExportHelper {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
-        final loc = (String key) => AppLocalizations.of(sheetContext, key);
+        String loc(String key) => AppLocalizations.of(sheetContext, key);
         void run(Future<bool> Function() action) {
           actionStarted = true;
           Navigator.pop(sheetContext);
