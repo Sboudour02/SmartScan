@@ -21,8 +21,8 @@ Widget _app(Widget home) => ChangeNotifierProvider(
     );
 
 Future<void> _loadRealFonts() async {
-  final base = (Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/workspace/tools/flutter341') +
-      '/bin/cache/artifacts/material_fonts';
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/workspace/tools/flutter341';
+      final base = '$flutterRoot/bin/cache/artifacts/material_fonts';
   for (final entry in {
     'Roboto': ['Roboto-Regular.ttf', 'Roboto-Bold.ttf', 'Roboto-Medium.ttf'],
   }.entries) {
