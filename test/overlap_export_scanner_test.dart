@@ -162,7 +162,7 @@ void main() {
 
   test('export files really generated and openable', () async {
     final dir = Directory('/home/hatch/workspace/scanview-pro/export-test');
-    await dir.create(recursive: true);
+    
     // PNG source from a real golden, JPEG conversion must be true JPEG.
     final png = await File('test/goldens/default-qr-screen.png').readAsBytes();
     expect(png.sublist(1,4), [0x50,0x4E,0x47]); // PNG
