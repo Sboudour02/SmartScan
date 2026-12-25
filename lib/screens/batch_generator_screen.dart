@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
@@ -1086,7 +1085,7 @@ class _BatchGeneratorScreenState extends State<BatchGeneratorScreen> {
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _codeColumn.clamp(0, columnCount - 1),
+                initialValue: _codeColumn.clamp(0, columnCount - 1),
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: _t('code_column'),
