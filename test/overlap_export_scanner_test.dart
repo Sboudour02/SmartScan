@@ -16,7 +16,7 @@ import 'package:smartscan_app/services/ads_service.dart';
 import 'package:smartscan_app/utils/export_helper.dart';
 
 Future<void> _loadFonts() async {
-  final base = '${Platform.environment['HOME']}/workspace/tools/flutter341'
+  final base = (Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/workspace/tools/flutter341') +
       '/bin/cache/artifacts/material_fonts';
   final roboto = FontLoader('Roboto');
   for (final f in ['Roboto-Regular.ttf','Roboto-Bold.ttf','Roboto-Medium.ttf']) {
