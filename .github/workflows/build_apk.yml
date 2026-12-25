@@ -1,41 +1,68 @@
 name: Build APK
 
+# CI de vérification uniquement : l'APK produit est conservé comme
+# artefact d'inspection et n'est jamais publié en GitHub Release.
+# Sans configuration de signature de production, il peut être signé
+# avec la clé de débogage et ne doit pas être distribué.
+
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: Analyze, test and build APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
 
-      - name: Set up Flutter
+      # Version épinglée : le projet est validé localement avec
+      # Flutter 3.41.9 (Gradle 8.14 / AGP 8.11.1). Ne pas suivre
+      # automatiquement la dernière version stable.
+      - name: Set up Flutter 3.41.9
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
+          flutter-version: '3.41.9'
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
       - name: Build APK
-        run: flutter build apk --release --verbose
+        run: flutter build apk --release
 
-      - name: Find APK
-        run: find . -name '*.apk' | grep -v '.flutter-plugins'
-
-      - name: Upload APK
+      - name: Upload APK artifact (inspection only)
         uses: actions/upload-artifact@v4
         with:
-          name: release-apk
-          path: '**/*.apk'
-          if-no-files-found: warn
+          name: smartscan-apk-inspection-only
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
